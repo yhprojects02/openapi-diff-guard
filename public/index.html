@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenAPI Diff Guard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#workbench">OpenAPI Diff Guard</a>
+      <nav class="nav" aria-label="Primary navigation">
+        <a href="#workbench">Workbench</a>
+        <a href="#findings">Findings</a>
+        <a href="#pr-comment">PR comment</a>
+        <a href="#history">Audit log</a>
+        <span id="storage-status" class="storage-label">Checking storage</span>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section id="workbench" class="workbench-section">
+      <div class="workbench-head">
+        <div class="workbench-intro">
+          <h1>Catch breaking API changes before merge</h1>
+          <p class="intro-copy">Compare a baseline and candidate OpenAPI 3.x contract to gate releases, compute the right SemVer bump, and generate a ready-to-paste GitHub PR summary.</p>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="preset-group">
+          <label for="preset-select" class="field-label">Scenario preset</label>
+          <select id="preset-select" class="preset-select" aria-label="Scenario preset"></select>
+        </div>
+
+        <div class="toolbar-actions">
+          <button type="button" id="btn-format" class="link-action">Format JSON</button>
+          <button type="button" id="btn-swap" class="link-action">Swap specs</button>
+          <button type="button" id="btn-analyze" class="btn-primary">Analyze diff</button>
+        </div>
+      </div>
+
+      <p id="preset-summary" class="preset-summary"></p>
+
+      <div id="error-banner" class="error-banner" role="alert" hidden></div>
+
+      <div class="editor-grid">
+        <div class="editor-pane">
+          <div class="pane-header">
+            <label for="baseline-input" class="pane-title">Baseline OpenAPI JSON</label>
+            <span id="baseline-meta" class="pane-meta">Production contract</span>
+          </div>
+          <textarea id="baseline-input" class="code-editor" spellcheck="false" aria-label="Baseline OpenAPI JSON"></textarea>
+        </div>
+
+        <div class="editor-pane">
+          <div class="pane-header">
+            <label for="candidate-input" class="pane-title">Candidate OpenAPI JSON</label>
+            <span id="candidate-meta" class="pane-meta">Proposed pull request</span>
+          </div>
+          <textarea id="candidate-input" class="code-editor" spellcheck="false" aria-label="Candidate OpenAPI JSON"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <section id="verdict-strip" class="verdict-strip" aria-live="polite">
+      <div class="verdict-main">
+        <div class="verdict-top">
+          <span id="verdict-gate" class="gate-status">Waiting for analysis</span>
+          <span id="verdict-semver" class="semver-text">SemVer bump: pending</span>
+        </div>
+        <p id="verdict-summary" class="verdict-summary">Select a preset or edit either contract, then run Analyze diff.</p>
+      </div>
+
+      <dl class="metric-row">
+        <div class="metric-item">
+          <dt>Breaking</dt>
+          <dd id="count-breaking" class="num-breaking">0</dd>
+        </div>
+        <div class="metric-item">
+          <dt>Caution</dt>
+          <dd id="count-caution" class="num-caution">0</dd>
+        </div>
+        <div class="metric-item">
+          <dt>Safe</dt>
+          <dd id="count-safe" class="num-safe">0</dd>
+        </div>
+        <div class="metric-item">
+          <dt>Total</dt>
+          <dd id="count-total">0</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section id="findings" class="content-section">
+      <div class="section-header">
+        <h2>Contract diff findings</h2>
+        <div class="segmented" role="tablist" aria-label="Filter findings by severity">
+          <button type="button" class="seg-item is-active" data-filter="all" role="tab" aria-selected="true">All</button>
+          <button type="button" class="seg-item" data-filter="breaking" role="tab" aria-selected="false">Breaking</button>
+          <button type="button" class="seg-item" data-filter="caution" role="tab" aria-selected="false">Caution</button>
+          <button type="button" class="seg-item" data-filter="safe" role="tab" aria-selected="false">Safe</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Severity</th>
+              <th>Location and rule</th>
+              <th>Contract impact</th>
+              <th>Recommended fix</th>
+            </tr>
+          </thead>
+          <tbody id="findings-body">
+            <tr>
+              <td colspan="4" class="empty-cell">Run a diff to inspect endpoint, parameter, and schema changes.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="pr-comment" class="content-section">
+      <div class="section-header">
+        <h2>GitHub PR review comment</h2>
+        <button type="button" id="btn-copy-md" class="btn-secondary">Copy Markdown</button>
+      </div>
+      <pre id="pr-markdown" class="markdown-box">Run an analysis to generate a GitHub pull request review comment.</pre>
+    </section>
+
+    <section id="history" class="content-section">
+      <div class="section-header">
+        <h2>Recent audit history</h2>
+        <span id="history-meta" class="section-note">Persisted runs</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Timestamp (UTC)</th>
+              <th>API contract</th>
+              <th>Release gate</th>
+              <th>SemVer</th>
+              <th>Breakdown</th>
+            </tr>
+          </thead>
+          <tbody id="history-body">
+            <tr>
+              <td colspan="5" class="empty-cell">Loading persisted audits...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>OpenAPI Diff Guard runs pure PHP 8.2+ schema analysis with PostgreSQL audit persistence.</p>
+      <a href="/api/health" target="_blank" rel="noopener">Health endpoint</a>
+    </div>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
